@@ -1,0 +1,16 @@
+[package]
+name = "phonebook"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+askama = "0.16.1"
+axum = "0.8.9"
+serde = { version = "1.0.230", features = ["derive"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "mysql", "tls-rustls-ring-webpki"] }
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "signal", "net"] }
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

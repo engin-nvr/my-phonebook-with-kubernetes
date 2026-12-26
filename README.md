@@ -1,8 +1,8 @@
 # Phonebook on Kubernetes
 
-Two small Flask services and a MySQL database, packaged as containers and deployed with a Helm chart.
+Two small Rust services and a MySQL database, packaged as containers and deployed with a Helm chart.
 
-The application idea, the original Flask code and the page design come from [Clarusway](https://clarusway.com) course material ([project.pdf](project.pdf)). My part is the DevOps side: container images, Kubernetes objects, Helm chart, configuration, secrets and the test. I also fixed SQL injection and database connection handling in the application code.
+The application idea and the page design come from [Clarusway](https://clarusway.com) course material ([project.pdf](project.pdf)). The first version ran their Flask code. I rewrote both services in Rust and built the DevOps side: container images, Kubernetes objects, Helm chart, configuration, secrets and the test.
 
 ```mermaid
 flowchart LR
@@ -17,15 +17,26 @@ flowchart LR
 
 | Path | Content |
 | --- | --- |
-| `files_for_devops/image_for_web_server` | Add, update and delete service with its Dockerfile |
-| `files_for_devops/image_for_result_server` | Search service with its Dockerfile |
+| `files_for_devops/phonebook` | Both services as one Rust project (axum, sqlx, askama) with one Dockerfile |
 | `solution/phonebook-chart` | Helm chart: deployments, services, config maps, volume, optional Ingress |
 | `solution/kind-config.yaml` | Local kind cluster with the two ports opened on 127.0.0.1 |
 | `solution/smoke-test.sh` | Adds, searches, updates and deletes a record, and tries SQL injection |
 
-- Containers run as a non-root user with a read-only file system and no Linux capabilities.
+- The images hold one binary and nothing else. Containers run as a non-root user with a read-only file system and no Linux capabilities.
 - No password is stored in Git. The chart reads a Secret that you create. The web pods get only the application password, not the root password.
-- All SQL uses query parameters.
+- All SQL uses query parameters. The connection to MySQL is encrypted, but the server certificate is not verified.
+
+## Python and Rust compared
+
+Same pages, same database, same test, measured on one laptop with Podman.
+
+| | Flask version | Rust version |
+| --- | --- | --- |
+| Image size | 85 MB | 3.2 MB |
+| Memory after 200 requests | 47 MB | 3 MB |
+| Container start to first answer | about 0.65 s | about 0.33 s |
+
+The start time includes about the same container setup time for both.
 
 ## Run it locally
 
@@ -35,10 +46,10 @@ You need Docker or Podman, kind, kubectl and Helm. With Podman, first run `expor
 export KUBECONFIG=$PWD/.kubeconfig
 kind create cluster --name phonebook --config solution/kind-config.yaml
 
-docker build -t localhost/phonebook-web:1.0 files_for_devops/image_for_web_server
-docker build -t localhost/phonebook-search:1.0 files_for_devops/image_for_result_server
-docker save -o web.tar localhost/phonebook-web:1.0
-docker save -o search.tar localhost/phonebook-search:1.0
+docker build --build-arg BIN=web -t localhost/phonebook-web:2.0 files_for_devops/phonebook
+docker build --build-arg BIN=search -t localhost/phonebook-search:2.0 files_for_devops/phonebook
+docker save -o web.tar localhost/phonebook-web:2.0
+docker save -o search.tar localhost/phonebook-search:2.0
 kind load image-archive web.tar --name phonebook
 kind load image-archive search.tar --name phonebook
 

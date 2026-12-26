@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="sectionnote">Enter a name{% if with_number %} and phone number{% endif %} to {{ action }}</h2>
+  <form method="post">
+    <label for="name"><b>Name:</b></label>
+    <input placeholder="Full Name" type="text" name="username" id="name" required>
+    {% if with_number %}
+    <label for="number"><b>Phone Number:</b></label>
+    <input placeholder="1234567890" name="phonenumber" id="number" required>
+    {% endif %}
+    <button type="submit">{{ action }}</button>
+    {% match outcome %}
+    {% when Some(Ok(text)) %}<h2 class="sectionnote">{{ text }}</h2>
+    {% when Some(Err(text)) %}<p class="warning"><b>{{ text }}</b></p>
+    {% when None %}
+    {% endmatch %}
+  </form>
+{% endblock %}

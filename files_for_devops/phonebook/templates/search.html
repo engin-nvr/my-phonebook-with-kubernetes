@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="sectionnote">Enter a name to search</h2>
+  <form method="post">
+    <label for="name"><b>Name:</b></label>
+    <input placeholder="Keyword" type="text" name="username" id="name">
+    <button type="submit">Search</button>
+    {% if let Some((keyword, persons)) = result %}
+    <h1>Result for '{{ keyword }}'</h1>
+    <ul>
+      {% for (name, number) in persons %}
+      <li>Name: <b>{{ name }}</b> ---- Phone Number: <b>{{ number }}</b></li>
+      {% else %}
+      <li><b>No Result</b></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </form>
+{% endblock %}
