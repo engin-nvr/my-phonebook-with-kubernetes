@@ -1,2 +1,9 @@
-webserver_image: olivercw/webserver
-resultserver_image: olivercw/resultserver
+webserver_image: localhost/phonebook-web:1.0
+resultserver_image: localhost/phonebook-search:1.0
+mysql_image: docker.io/library/mysql:8.4
+
+# Name of an existing Secret with MYSQL_ROOT_PASSWORD and MYSQL_PASSWORD, see README.
+mysql_secret: mysql-secret
+
+# Leave empty to skip the Ingress.
+ingress_class: ""

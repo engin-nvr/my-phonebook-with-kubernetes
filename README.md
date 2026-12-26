@@ -1,196 +1,61 @@
-# My Phonebook Web Application Built with Microservice Architecture
+# Phonebook on Kubernetes
 
-## Description
-The goal of the phonebook project is to demonstrate microservice architecture by developing a web application. The application utilizes MySQL as its database and leverages Docker and Kubernetes for containerization and orchestration. The frontend component provides a search page for performing read operations, while the backend serves as an application gateway responsible for adding, removing, and updating entries. Kubernetes manages both the frontend and backend services, ensuring their deployment and scalability. To maintain data persistence, Persistent Volumes (PV) and Persistent Volume Claims (PVC) are used, ensuring that database data remains intact across container restarts and rescheduling.
+Two small Flask services and a MySQL database, packaged as containers and deployed with a Helm chart.
 
+The application idea, the original Flask code and the page design come from [Clarusway](https://clarusway.com) course material ([project.pdf](project.pdf)). My part is the DevOps side: container images, Kubernetes objects, Helm chart, configuration, secrets and the test. I also fixed SQL injection and database connection handling in the application code.
 
-## Problem Statement
-
-![Project](Microservice_structure.png) 
-
-- Your team has started working on a project to create a `Phonebook` Application as Web Service.  
-
-- Software Developers in your team have already developed first version of `Phonebook` application. They have designed a database to keep phonebook records with following fields.
-
-  - id: unique identifier for records, data type is integer and it will be auto increment.
-
-  - name: name of record, data type is string.
-
-  - number: phone number belonging to the recorded person.
-
-- Your teammates also created the RESTful web service as given in [Phonebook API](./Phonebook-api.py) using Python Flask Framework. Below table shows how the HTTP methods are designed to affect the given resources identified by URIs.
-
-| HTTP Method  | Action | Example|
-| --- | --- | --- |
-| `GET`     |   Read the records | http://[ec2-hostname]:30001/  |
-| `POST`    |   Create a new record | http://[ec2-hostname]:30001/add  |
-| `POST`    |   Update an existing record | http://[ec2-hostname]:30001/update  |
-| `POST`    |   Delete an existing record | http://[ec2-hostname]:30001/delete  |
-| `POST`    |   search a record | http://[ec2-hostname]:30002  |
-
-- As a cloud engineer, you're requested to deploy the app on an AWS EC2 Instance using Docker and Kubernetes to showcase your project. In order to achieve this goal, you need to;
-
-  - Pull the application code from GitHub repo of your team.
-
-  - Create two docker images for create/update/delete and search pages using `Dockerfile`s.
-
-  - Deploy the app using `Kubernetes`. To do so;
-
-    - Create a database service using MySQL.
-
-    - Use a custom network for the services.
-
-- In the Kubernetes environment, you will configure three deployements with their services and a persistent volume for MySQL deployments. You can find the definitions below for the objects you should create:
-
-  1.1. CREATE/DELETE/UPDATE DEPLOYMENT
-
-    - Deployment definition file should configure create/delete/update operations with one or more replicas.
-    - Expose the container port on `port 80`.
-    - Deployment definition file should set the proper Environmental Variables for the db connection.
-    - Passwords should be protected by kubernetes-secrets.
-    - Database Host's value should be defined in the deployment using Kubernetes-ConfigMap.
-
-  1.2. CREATE/DELETE/UPDATE SERVICE
-    - This service should be attached to `CREATE/DELETE/UPDATE Deployment`.
-    - Service type should be NodePort published on `port:30001`.
-    - Expose the port and target port on port `80`.
-
-  2.1. SEARCH DEPLOYMENT
-
-    - Deployment definition file should configure search operations with one or more replicas.
-    - Expose the container port on `port 80`.
-    - Deployment definition file should set the proper Environmental Variables for the db connection.
-    - Passwords should be protected by kubernetes-secrets.
-    - Database Host's value should be defined in the deployment using Kubernetes-ConfigMap.
-
-  2.2. SEARCH SERVICE
-    - This service should be attached to `SEARCH Deployment`.
-    - Service type should be NodePort published on `port:30002`.
-    - Expose the port and target port on port `80`.
-
-  3.1. DATABASE DEPLOYMENT
-    - Deployment should use mysql:5.7 image pulled from Docker hub.
-    - Expose the container port on `port 3306`.
-    - Deployment definition file should set the proper Environmental Variables.
-    - Persistent volume should be attached to this deployment.
-    - Passwords should be protected by kubernetes-secrets.
-
-  3.2. DATABASE SERVICE
-    - This service should be attached to `DATABASE Deployment`.
-    - Service type should be ClusterIP.
-    - Expose the port and target port on port `3306`.
-
-  3.3. Persistent Volume
-    - Volume capacity should be set as `20Gi`.
-    - Access Mode should be set as `ReadWriteOnce`.
-    - Host path should be set as `/mnt/data`.
-    - To be able to attache this volume, a persistent volume claim should be defined.
-  
-  4.1. Kubernetes Environment
-  - Assign two EC2 machines as the project's infrastructure. One should be configured as the master and the other should be configured as the worker. 
-
-  - Minimum `t2.medium` instance type should be selected.
-
-  - The Web Application should be accessible via web browser from anywhere. 
-
-  - The Application files should be downloaded from Github repo and deployed on EC2 Instance using user data script within cloudformation template.
-
-
-## Project Skeleton
-
-```text
-my-phonebook-with-kubernetes (folder)
-
-Initial files:
-
-1. README.md                      # Given (Definition of the project)
-2. Image_for_web_server           # Given (Image components of Python Flask Web API for Update/delete/add record)
-  - app.py      
-  - requirements.txt              
-  - templates
-    - index.html
-    - add-update.html
-    - delete.html
-3. image_for_result_server        # Given (Image components of Python Flask Web API for search record)
-  - app.py           
-  - requirements.txt              
-  - templates
-    - index.html
-
-Requested files:
-
-ADD/DELETE/UPDATE DEPLOYMENT AND SERVICE
-1. Dockerfile                     # To be delivered 
-2. web_server_deployment.yml      # To be delivered
-3. web_server_service.yaml        # To be delivered
-
-SEARCH DEPLOYMENT AND SERVICE
-1. Dockerfile                     # To be delivered
-2. result_server_deployment.yml   # To be delivered
-3. result_server_service.yaml     # To be delivered
-
-DATABASE DEPLOYMENT AND SERVICE
-1. mysql_deployement.yml          # To be delivered
-2. mysql_service.yaml             # To be delivered
-3. persistent_volume.yaml         # To be delivered
-4. persistent_volume_claim.yaml   # To be delivered
-
-SECRETS AND CONFIGMAP
-1. mysql-secret.yaml              # To be delivered
-2. database_configmap.yaml        # To be delivered
-3. servers_configmap.yaml         # To be delivered
-
+```mermaid
+flowchart LR
+  user([Browser]) -->|30001| web[webserver<br>add, update, delete]
+  user -->|30002| search[resultserver<br>search]
+  web --> db[(MySQL 8.4)]
+  search --> db
+  db --- pv[(Persistent volume)]
 ```
 
-## Expected Outcome
+## What is inside
 
-### At the end of the project, following topics are to be covered;
+| Path | Content |
+| --- | --- |
+| `files_for_devops/image_for_web_server` | Add, update and delete service with its Dockerfile |
+| `files_for_devops/image_for_result_server` | Search service with its Dockerfile |
+| `solution/phonebook-chart` | Helm chart: deployments, services, config maps, volume, optional Ingress |
+| `solution/kind-config.yaml` | Local kind cluster with the two ports opened on 127.0.0.1 |
+| `solution/smoke-test.sh` | Adds, searches, updates and deletes a record, and tries SQL injection |
 
-- MySQL Database Configuration
+- Containers run as a non-root user with a read-only file system and no Linux capabilities.
+- No password is stored in Git. The chart reads a Secret that you create. The web pods get only the application password, not the root password.
+- All SQL uses query parameters.
 
-- Docker Images
+## Run it locally
 
-- Kubernetes architecture configuration
+You need Docker or Podman, kind, kubectl and Helm. With Podman, first run `export KIND_EXPERIMENTAL_PROVIDER=podman`.
 
-- AWS EC2 Service
+```bash
+export KUBECONFIG=$PWD/.kubeconfig
+kind create cluster --name phonebook --config solution/kind-config.yaml
 
-- AWS Security Group Configuration
+docker build -t localhost/phonebook-web:1.0 files_for_devops/image_for_web_server
+docker build -t localhost/phonebook-search:1.0 files_for_devops/image_for_result_server
+docker save -o web.tar localhost/phonebook-web:1.0
+docker save -o search.tar localhost/phonebook-search:1.0
+kind load image-archive web.tar --name phonebook
+kind load image-archive search.tar --name phonebook
 
-- Git & Github for Version Control System
+kubectl create secret generic mysql-secret --from-literal=MYSQL_ROOT_PASSWORD="$(openssl rand -hex 16)" --from-literal=MYSQL_PASSWORD="$(openssl rand -hex 16)"
+helm install phonebook solution/phonebook-chart --wait --timeout 10m
+bash solution/smoke-test.sh
+```
 
-- AWS Cloudformation Service
+Open http://127.0.0.1:30001 to edit records and http://127.0.0.1:30002 to search. The web pod may restart a few times until MySQL is ready.
 
-### At the end of the project, you will be able to;
+Remove everything with `kind delete cluster --name phonebook`.
 
-- configure a connection to the `MySQL` database.
+With an Ingress controller, add `--set ingress_class=<class>`. The web service is then on `/` and search on `/result`.
 
-- build Docker images.
+## Limits
 
-- configure Kubernetes to run Python Flask app.
-
-- improve network skills using `service` objects in Kubernetes
-
-- configure AWS EC2 Instance and Security Groups.
-
-- use git commands (push, pull, commit, add etc.) and Github as Version Control System.
-
-- run the web application on AWS EC2 instance using the GitHub repo as codebase.
-
-- build a Kubernetes infrastructure using Cloudformation.
-
-## Steps to Solution
-  
-- Step 1: Download or clone project definition from `clarusway` repo on Github
-
-- Step 2: Create your Kubernetes environment with cloudformation template
-
-- Step 3: Prepare Dockerfiles for search and delete/update/create pages using Python Flask Apps, create images and push to your Docker Hub Repository.
-
-- Step 4: Prepare search, delete/update/create and mysql parts.
-
-- Step 5: Deploy your work on Kubernetes to showcase your application within your team.
-
-
-## Resources
-
-- [Kubernetes Documentations](https://kubernetes.io/docs/home/)
+- Tested on a local kind cluster in December 2026. The first version ran on AWS EC2. This version has not been tested on AWS.
+- There is no login. Do not expose it to the internet.
+- The volume is a `hostPath` on one node, so it fits a single-node cluster only.
+- MySQL moved from 5.7 to 8.4. A 5.7 data directory cannot be reused directly, start with an empty volume.

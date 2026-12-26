@@ -1,11 +1,10 @@
+{{- if .Values.ingress_class }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: phonebook-ing
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
 spec:
-  ingressClassName: nginx
+  ingressClassName: {{ .Values.ingress_class }}
   rules:
   - http:
       paths:
@@ -23,3 +22,4 @@ spec:
             name: resultserver-svc
             port:
               number: 80
+{{- end }}

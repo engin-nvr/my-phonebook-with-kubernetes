@@ -6,6 +6,8 @@ metadata:
   name: mysql
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: mysql
@@ -14,44 +16,30 @@ spec:
       labels:
         app: mysql
     spec:
+      automountServiceAccountToken: false
       containers:
-      - image: mysql:5.7
+      - image: {{ .Values.mysql_image }}
         name: mysql
         ports:
         - containerPort: 3306
-        resources: {}
         envFrom:
         - secretRef:
-            name: mysql-secret
+            name: {{ .Values.mysql_secret }}
         - configMapRef:
             name: mysql-config
-            
-        # env:
-        # - name: MYSQL_ROOT_PASSWORD
-        #   valueFrom:
-        #     secretKeyRef:
-        #       name: mysql-secret
-        #       key: mysql-root-pass
-        # - name: MYSQL_PASSWORD
-        #   valueFrom:
-        #     secretKeyRef:
-        #       name: mysql-secret
-        #       key: mysql-password
-          
-        # - name: MYSQL_USER
-        #   # value: clarus
-        #   valueFrom:
-        #     configMapKeyRef:
-        #       name: mysql-config
-        #       key: MYSQL_USER
-        # - name: MYSQL_DATABASE
-        #   value: phonebook
+        readinessProbe:
+          tcpSocket:
+            port: 3306
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 1Gi
         volumeMounts:
-          - mountPath: /var/lib/mysql
-            name: mysql-persistent-volume
-        
+        - mountPath: /var/lib/mysql
+          name: mysql-persistent-volume
       volumes:
-        - name: mysql-persistent-volume
-          persistentVolumeClaim:
-            claimName: mysql-pv-claim
-        
+      - name: mysql-persistent-volume
+        persistentVolumeClaim:
+          claimName: mysql-pv-claim

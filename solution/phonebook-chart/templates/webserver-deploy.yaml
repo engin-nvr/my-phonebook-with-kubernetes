@@ -14,23 +14,37 @@ spec:
       labels:
         app: webserver
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - image: {{ .Values.webserver_image }}
         name: webserver
         ports:
-        - containerPort: 80
-        resources: {}
+        - containerPort: 8080
         envFrom:
-          - secretRef:
-              name: mysql-secret
-          - configMapRef:
-              name: server-config
-        # env:
-        # - name: MYSQL_PASSWORD
-        #   value: Clarusway_1
-        # - name: MYSQL_USER
-        #   value: clarus
-        # - name: MYSQL_DATABASE
-        #   value: phonebook
-        # - name: MYSQL_DATABASE_HOST
-        #   value: mysql-svc
+        - configMapRef:
+            name: server-config
+        env:
+        - name: MYSQL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.mysql_secret }}
+              key: MYSQL_PASSWORD
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8080
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
